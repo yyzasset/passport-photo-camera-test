@@ -304,10 +304,15 @@ function isolate(tools,image,{cx,eye,unit}){
     white.getContext('2d').putImageData(pixels,0,0)
     if(!isFinite(crown)||eyes-crown<face*.33)crown=eyes-face*.69
     if(chin-eyes<face*.4||chin-eyes>face*.98)chin=eyes+face*.66
-    const width=Math.min(n,(chin-crown)/.605)
+    // Match the reference square: about 13% headroom and 65% visible head including hair.
+    // Keep the eyes within a narrow band for different hairlines.
+    const head=chin-crown
+    const width=Math.min(n,Math.max(head/.65,(eyes-crown)/.34))
+    const eyeLine=Math.max(.40,Math.min(.425,.128+(eyes-crown)/width))
+    const cropTop=Math.max(0,Math.min(n-width,eyes-eyeLine*width))
     const z=n/width
-    return {original,white,zoom:z,x:(n/2-center)*600/width,y:(n/2-eyes)*600/width-54,
-      size:Math.round(side*width/n),tight:crown<6||chin-crown>width*.6875}
+    return {original,white,zoom:z,x:(n/2-center)*600/width,y:(n/2-cropTop)*600/width-300,
+      size:Math.round(side*width/n),tight:crown-cropTop<width*.065||head>width*.6875}
   }finally{result.close()}
 }
 async function preparePhoto(){
