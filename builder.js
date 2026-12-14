@@ -11,7 +11,7 @@ canvas.width=canvas.height=600
 const ctx=canvas.getContext('2d')
 function page(name,content,previous){
   back=previous
-  panel.innerHTML=`<header><button id="prev">${previous?'← Back':'Passport Photo Online'}</button><button aria-label="Close" id="closeBuilder">✕</button></header><article><h2>${name}</h2>${content}</article>`
+  panel.innerHTML=`<header><button id="prev">${previous?'← Back':'Onlinepassport.photos'}</button><button aria-label="Close" id="closeBuilder">✕</button></header><article><h2>${name}</h2>${content}</article>`
   if(!panel.open)panel.showModal()
   panel.scrollTop=0
   find('#prev').onclick=previous||(()=>panel.close())
@@ -133,7 +133,7 @@ function save(source,name){
 all('.drawer-trigger-button,.navbar-go-to-button,[data-testid=drawerTriggerButton]').forEach(b=>b.onclick=choose)
 all('[class*=DocumentList_documentCardButton]').forEach((b,i)=>b.onclick=()=>upload(formats[[1,0,3][i]]))
 all('a').forEach(a=>{
-  if(a.hostname!=='passport-photo.online')return
+  if(a.hostname.replace(/^www\./,'')!=='onlinepassport.photos')return
   if(a.pathname==='/')a.href='./index.html'+a.hash
   if(/^\/(passport-photos|us-passport-photo|digital-passport-photo|baby-passport-photo|passport-renewal-photo|600x600-pixels-photo|2x2-photo)$/.test(a.pathname))
     a.onclick=e=>{e.preventDefault();upload(formats.find(f=>a.textContent.toLowerCase().includes(f.toLowerCase()))||formats[0])}
@@ -182,7 +182,7 @@ all('.BottomFooter_dropdownTrigger__b8o6r').forEach(b=>b.onclick=()=>{
   page('Choose region','<button class="primary">English (USA)</button>')
   find('.primary').onclick=()=>panel.close()
   for(const [code,name] of [['en-ca','Canada'],['en-gb','United Kingdom'],['en-au','Australia'],['fr-fr','France'],['de-de','Germany'],['es-es','Spain']]){
-    find('article').insertAdjacentHTML('beforeend','<a class="row" href="https://passport-photo.online/'+code+'">'+name+' ↗</a>')
+    find('article').insertAdjacentHTML('beforeend','<a class="row" href="https://onlinepassport.photos/'+code+'">'+name+' ↗</a>')
   }
 })
 const picker=document.createElement('div')
