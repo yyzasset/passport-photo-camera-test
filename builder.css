@@ -55,3 +55,14 @@ body:has(#builder[open]){overflow:hidden}
 @media(max-width:1024px){#picker .captureChoices{display:none}#picker .captureChoices:has(.DrawerModal_mobilePhotoUpload__XMrT2){display:flex}}
 #app-bar{display:none!important}html{--ab:0px!important}
 
+#builder .processing:not(.finished) ol{max-height:clamp(185px,36dvh,345px);overflow:auto;scrollbar-width:none;overflow-anchor:none}
+#builder .processing li{position:relative;border:0;gap:18px;min-height:78px;padding:12px 4px;color:#818bab}
+#builder .processing li i{width:30px;height:30px;border-color:#dce4fa;color:#b0bce0}
+#builder .processing li:not(:last-child):after{content:"";position:absolute;left:19px;top:45px;bottom:-8px;width:1px;background:#dce4fa}
+#builder .processing li.done:after{background:#37bd89}
+#builder .processing li.running i{background:#5043e9;color:white;border:0;animation:none;box-shadow:0 0 0 4px #e3e3ff}
+#builder .processing .done i{background:#30b985;border-color:#30b985;color:white}
+#builder .processing .review i{color:#8d5100;border-color:#fff0cd}
+#builder .processing:not(.finished) .scan:after{background:linear-gradient(transparent,#31c38d80);border-bottom:2px dashed #31c38d}
+#builder .processing small{margin-top:4px;font-size:14px}
+@media(max-width:720px){#builder .processing:not(.finished) .scan{width:clamp(125px,22dvh,210px)}#builder .processing:not(.finished) ol{max-height:clamp(145px,calc(70dvh - 290px),350px)}}

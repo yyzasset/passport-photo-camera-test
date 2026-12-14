@@ -318,8 +318,10 @@ function isolate(tools,image,{cx,eye,unit}){
 async function preparePhoto(){
   portrait=null
   const source=photo
-  const names=['Reading your photo','Finding your face','Replacing the background with white','Centering your head and shoulders','Preparing the 600 × 600 JPEG']
-  page('Preparing your photo',`<div class="processing"><div class="scan"></div><div><div class="progressInfo"><strong>${title}</strong><span aria-live="polite">0 / 5</span></div><progress max="5" value="0" aria-label="Photo editing"></progress><ol>${names.map(name=>'<li><i></i><div>'+name+'<small></small></div></li>').join('')}</ol><p role="status">Processing on your device…</p><button class="primary" hidden>Preview photo</button><button id="adjust" hidden>Adjust framing or background</button></div></div>`,()=>upload(title))
+  const names=['Reading your photo','Finding your face','Checking head size and position','Replacing the background with white','Centering your head and shoulders','Checking crop resolution','Preparing the 600 × 600 JPEG']
+  // Minimum display times measured from the reference mobile checklist.
+  const durations=[4160,2410,2360,5230,4650,2430,5050]
+  page('Preparing your photo',`<div class="processing"><div class="scan"></div><div><div class="progressInfo"><strong>${title}</strong><span aria-live="polite">0 / 7</span></div><progress max="7" value="0" aria-label="Photo editing"></progress><ol>${names.map(name=>'<li><i>✓</i><div>'+name+'<small></small></div></li>').join('')}</ol><p role="status">Processing on your device…</p><button class="primary" hidden>Preview photo</button><button id="adjust" hidden>Adjust framing or background</button></div></div>`,()=>upload(title))
   const view=find('.processing'),rows=all('li',view)
   const live=()=>panel.open&&panel.contains(view)
   const thumb=square(600),c=thumb.getContext('2d')
@@ -327,33 +329,56 @@ async function preparePhoto(){
   c.drawImage(source,(source.width-side)/2,(source.height-side)/2,side,side,0,0,600,600)
   find('.scan').append(thumb)
   let index=0
-  const pause=()=>new Promise(resolve=>setTimeout(resolve,320))
+  let started
+  const list=find('ol')
+  function activate(){
+    const row=rows[index]
+    row.className='running'
+    row.querySelector('i').textContent=index+1
+    row.setAttribute('aria-current','step')
+    const offset=row.getBoundingClientRect().top-list.getBoundingClientRect().top
+    list.scrollTo({top:list.scrollTop+offset-list.clientHeight*.32,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
+    started=performance.now()
+  }
+  // Include actual inference time so slower phones don't wait twice.
+  const pause=()=>new Promise(resolve=>setTimeout(resolve,Math.max(0,durations[index]-(performance.now()-started))))
   function finish(detail,ok=true){
     const row=rows[index++]
+    row.removeAttribute('aria-current')
     row.className=ok?'done':'review'
     row.querySelector('i').textContent=ok?'✓':'!'
     row.querySelector('small').textContent=detail
     find('progress').value=index
-    find('.progressInfo span').textContent=index+' / 5'
-    if(rows[index])rows[index].className='running'
+    find('.progressInfo span').textContent=index+' / '+names.length
+    if(rows[index])activate()
+    else list.scrollTop=0
   }
-  rows[0].className='running'
+  activate()
   try{
+    const tools=await getTools();if(!live())return
     await pause();if(!live())return
     finish(source.width+' × '+source.height+' px')
-    const tools=await getTools();if(!live())return
     const face=identify(tools,source)
-    finish('One face detected')
     await pause();if(!live())return
-    portrait=isolate(tools,source,face)
+    finish('One face detected')
+    const framed=isolate(tools,source,face)
+    await pause();if(!live())return
+    portrait=framed
+    finish(portrait.tight?'Try a photo with more space above your head.':'Head and eye positions measured',!portrait.tight)
+    await pause();if(!live())return
     photo=portrait.white
     c.drawImage(photo,0,0,600,600)
     finish('White background applied')
     await pause();if(!live())return
     restoreFrame();draw();c.drawImage(canvas,0,0)
-    finish(portrait.tight?'Tight crop. Try a photo with more space around your head.':'Face-centered square crop',!portrait.tight)
+    finish('Face-centered square crop')
     await pause();if(!live())return
-    finish(portrait.size<600?'Enlarged from a '+portrait.size+' px crop. A larger original will look sharper.':'2 × 2 in at 300 dpi',portrait.size>=600)
+    finish(portrait.size<600?'Enlarged from a '+portrait.size+' px crop. A larger original will look sharper.':'Source crop is at least 600 px',portrait.size>=600)
+    const proof=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.96))
+    if(!live())return
+    if(!proof)throw Error('JPEG encoding failed')
+    await pause();if(!live())return
+    finish('2 × 2 in at 300 dpi')
     find('h2').textContent='Review your photo'
     find('[role=status]').textContent='Check the edges of your hair and shoulders before saving.'
     find('.primary').onclick=preview
@@ -372,6 +397,8 @@ async function preparePhoto(){
     find('#adjust').onclick=edit
   }
   view.classList.add('finished')
+  list.scrollTop=0
+  panel.scrollTop=0
   find('.primary').hidden=false
 }
 // Keep the native camera picker in the original tap event on iOS and Android.
